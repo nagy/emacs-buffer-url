@@ -1,5 +1,5 @@
 {
-  description = "Copy or browse the URL of the current Emacs buffer (Emacs package)";
+  description = "Copy or browse the URL of the current Emacs buffer";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

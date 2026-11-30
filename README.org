@@ -95,16 +95,20 @@ The ERT suite needs =git= too: one test creates a throwaway repository.
 
 #+begin_src sh
 nix build          # byte-compile with warnings as errors + ERT suite
-nix flake check    # package + ERT suite + checkdoc + package-lint
+nix flake check    # package + ERT suite + checkdoc + package-lint + treefmt
 nix fmt            # format the flake via treefmt
 #+end_src
+
+The flake builds through =github:nagy/common=: version, description,
+licence, homepage and maintainers come from the header of
+=buffer-url.el=, not from =flake.nix=.
 
 The ERT suite (=test/buffer-url-test.el=) covers remote URL conversion,
 the provider hook, the repository remote cache and the pretty printer.
 It stays out of the installed package.
 
-The dev shell carries Emacs, Magit and browse-at-remote for interactive
-testing:
+The dev shell carries Emacs, Magit, browse-at-remote and git for
+interactive testing:
 
 #+begin_src sh
 nix develop
