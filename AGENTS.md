@@ -3,7 +3,7 @@
 ## Purpose
 
 `buffer-url.el`: Emacs Lisp package that returns the URL of the current buffer.
-Emacs 30.1 or newer. License: AGPL-3.0-or-later. The user documentation lives in
+Emacs 31.1 or newer. License: AGPL-3.0-or-later. The user documentation lives in
 `README.org`.
 
 ## Layout
