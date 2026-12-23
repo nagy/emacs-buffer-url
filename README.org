@@ -63,8 +63,10 @@ The alist is empty by default; set your own labels:
 
 The result is cached per buffer and per URL in
 =buffer-url-pretty-printed=.
-A non-nil URL from =buffer-url-get= is cached per buffer too, so
-redisplay does not fork =git= again.
+=buffer-url-get= caches its result, including =nil=, per buffer,
+keyed on the major mode, =default-directory= and the buffer text.
+Redisplay does not fork =git= again, and a refreshed Magit buffer
+picks up a new commit or remote.
 
 = buffer-url-clear-cache = forgets every buffer's URL, the pretty
 cache and the repository remote cache.

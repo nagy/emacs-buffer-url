@@ -119,6 +119,48 @@
               (lambda () "https://example.com/local") nil t)
     (should (equal (buffer-url-get) "https://example.com/local"))))
 
+(ert-deftest buffer-url-test-get-caches-nil ()
+  (with-temp-buffer
+    (setq-local default-directory "/")
+    (let ((calls 0))
+      (setq-local buffer-url-provider-functions
+                  (list (lambda () (setq calls (1+ calls)) nil)))
+      (should-not (buffer-url-get))
+      (should-not (buffer-url-get))
+      (should (= calls 1)))))
+
+(ert-deftest buffer-url-test-get-cache-invalidated-by-text-change ()
+  (with-temp-buffer
+    (setq-local default-directory "/")
+    (setq-local buffer-url-provider-functions
+                (list (lambda ()
+                        (format "https://example.com/%s" (buffer-string)))))
+    (insert "a")
+    (should (equal (buffer-url-get) "https://example.com/a"))
+    (insert "b")
+    (should (equal (buffer-url-get) "https://example.com/ab"))))
+
+(ert-deftest buffer-url-test-get-cache-invalidated-by-directory ()
+  (with-temp-buffer
+    (setq-local default-directory "/")
+    (setq-local buffer-url-provider-functions
+                (list (lambda () default-directory)))
+    (should (equal (buffer-url-get) "/"))
+    (setq-local default-directory "/tmp/")
+    (should (equal (buffer-url-get) "/tmp/"))))
+
+(ert-deftest buffer-url-test-get-force-recomputes ()
+  (with-temp-buffer
+    (setq-local default-directory "/")
+    (let ((calls 0))
+      (setq-local buffer-url-provider-functions
+                  (list (lambda ()
+                          (setq calls (1+ calls))
+                          (format "https://example.com/%d" calls))))
+      (should (equal (buffer-url-get) "https://example.com/1"))
+      (should (equal (buffer-url-get) "https://example.com/1"))
+      (should (equal (buffer-url-get t) "https://example.com/2")))))
+
 (ert-deftest buffer-url-test-clear-cache ()
   (with-temp-buffer
     (setq-local default-directory "/")
@@ -127,7 +169,8 @@
     (buffer-url-get)
     (should buffer-url--current)
     (buffer-url-clear-cache)
-    (should-not buffer-url--current)))
+    (should-not buffer-url--current)
+    (should-not buffer-url--current-key)))
 
 (ert-deftest buffer-url-test-repo-remote-url-caches ()
   (let ((root (make-temp-file "buffer-url-test" t)))

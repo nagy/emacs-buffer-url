@@ -103,17 +103,29 @@ change."
   "URL of the current buffer, cached for `buffer-url-get'.")
 (put 'buffer-url--current 'permanent-local t)
 
+(defvar-local buffer-url--current-key nil
+  "Buffer state for which `buffer-url--current' was cached.")
+
+(defun buffer-url--cache-key ()
+  "Return the buffer state that identifies a cached URL."
+  (declare (side-effect-free t))
+  (list major-mode default-directory (buffer-chars-modified-tick)))
+
 ;;;###autoload
 (defun buffer-url-get (&optional force)
   "Return the URL of the current buffer, or nil.
 If FORCE is non-nil, ignore the cached value.  Providers do not
-run in remote buffers, and nil results stay out of the cache."
-  (when force
-    (setq buffer-url--current nil))
-  (unless (file-remote-p default-directory)
-    (with-memoization buffer-url--current
-      (run-hook-with-args-until-success
-       'buffer-url-provider-functions))))
+run in remote buffers.  The result, including nil, is cached until
+the major mode, `default-directory' or the buffer text changes."
+  (let ((key (buffer-url--cache-key)))
+    (unless (and (not force)
+                 (equal key buffer-url--current-key))
+      (setq buffer-url--current
+            (unless (file-remote-p default-directory)
+              (run-hook-with-args-until-success
+               'buffer-url-provider-functions))
+            buffer-url--current-key key))
+    buffer-url--current))
 
 ;;;###autoload
 (defun buffer-url-browse ()
@@ -174,18 +186,19 @@ nil when URL is not a string, or not an http or https URL."
 
 (defun buffer-url--provider-magit ()
   "Return the URL of a Magit revision, or of a Magit or Dired buffer."
-  (pcase major-mode
-    ((pred (buffer-url--derived-p '(magit-revision-mode)))
-     (when (require 'browse-at-remote nil t)
-       (browse-at-remote-get-url)))
-    ((pred (buffer-url--derived-p '(magit-mode dired-mode)))
-     (when (require 'magit nil t)
-       (when-let* ((project (project-current))
-                   (default-directory (project-root project)))
-         (buffer-url--remote-url-to-web
-          (magit-get "--local"
-                     (format "remote.%s.url"
-                             (magit-get-current-remote)))))))))
+  (ignore-errors
+    (pcase major-mode
+      ((pred (buffer-url--derived-p '(magit-revision-mode)))
+       (when (require 'browse-at-remote nil t)
+         (browse-at-remote-get-url)))
+      ((pred (buffer-url--derived-p '(magit-mode dired-mode)))
+       (when (require 'magit nil t)
+         (when-let* ((project (project-current))
+                     (default-directory (project-root project)))
+           (buffer-url--remote-url-to-web
+            (magit-get "--local"
+                       (format "remote.%s.url"
+                               (magit-get-current-remote))))))))))
 
 (defvar buffer-url--remote-cache (make-hash-table :test #'equal)
   "Cache of repository roots and their browsable remote URLs.")
@@ -240,6 +253,7 @@ takes effect."
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer
       (kill-local-variable 'buffer-url--current)
+      (kill-local-variable 'buffer-url--current-key)
       (kill-local-variable 'buffer-url-pretty-printed)))
   (clrhash buffer-url--remote-cache)
   (force-mode-line-update t))
